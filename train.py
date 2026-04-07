@@ -168,7 +168,7 @@ def train(epoch):
         KD_weight = 0.05      # 可以从小权重开始试
         # ortho_weight = 0.01  # 保持稳定  0.01~0.5之间都可
         phys_weight = 0.05   # 新增物理约束的权重
-        current_ortho_weight = 0.5 * (0.98 ** epoch)
+        current_ortho_weight = 0.1 * (0.98 ** epoch)
                                       
         loss = loss_rgb + opt.HVI_weight * loss_hvi + current_ortho_weight * ortho_loss + phys_weight * phys_loss + KD_weight * loss_kd
         # loss = loss_rgb + opt.HVI_weight * loss_hvi + ortho_weight * ortho_loss +  KD_weight * loss_kd
@@ -279,7 +279,7 @@ def init_loss():
     L1_weight   = opt.L1_weight
     D_weight    = opt.D_weight 
     E_weight    = opt.E_weight 
-    P_weight    = 1.0
+    P_weight    = opt.P_weight
     
     L1_loss= L1Loss(loss_weight=L1_weight, reduction='mean').cuda()
     D_loss = SSIM(weight=D_weight).cuda()
@@ -297,115 +297,106 @@ if __name__ == '__main__':
     model = build_model()
     optimizer,scheduler = make_scheduler()
     L1_loss,P_loss,E_loss,D_loss = init_loss()
-    
+    # teacher_model = build_teacher()
+    '''
+    train
+    '''
+    psnr = []
+    ssim = []
+    lpips = []
     start_epoch=0
     if opt.start_epoch > 0:
         start_epoch = opt.start_epoch
     if not os.path.exists(opt.val_folder):          
         os.mkdir(opt.val_folder) 
-
-    # 提前解析好路径变量
-    norm_size = True
-    if opt.dataset == 'lol_v1':
-        output_folder = 'LOLv1/'; label_dir = opt.data_valgt_lol_v1
-    elif opt.dataset == 'lolv2_real':
-        output_folder = 'LOLv2_real/'; label_dir = opt.data_valgt_lolv2_real
-    elif opt.dataset == 'lolv2_syn':
-        output_folder = 'LOLv2_syn/'; label_dir = opt.data_valgt_lolv2_syn
-    elif opt.dataset == 'lol_blur':
-        output_folder = 'LOL_blur/'; label_dir = opt.data_valgt_lol_blur
-    elif opt.dataset == 'SID':
-        output_folder = 'SID/'; label_dir = opt.data_valgt_SID; npy = True
-    elif opt.dataset == 'SICE_mix':
-        output_folder = 'SICE_mix/'; label_dir = opt.data_valgt_SICE_mix; norm_size = False
-    elif opt.dataset == 'SICE_grad':
-        output_folder = 'SICE_grad/'; label_dir = opt.data_valgt_SICE_grad; norm_size = False
-    elif opt.dataset == 'fivek':
-        output_folder = 'fivek/'; label_dir = opt.data_valgt_fivek; norm_size = False
-    else:
-        output_folder = opt.dataset + '/'; label_dir = ''
-
-    im_dir = opt.val_folder + output_folder + '*.png'
-    is_lol_v1 = (opt.dataset == 'lol_v1')
-    is_lolv2_real = (opt.dataset == 'lolv2_real')
-
-    # ================= 第一阶段：纯训练，只保存权重，不验证 =================
-    print(f"\n========== 开始训练 (Total Epochs: {opt.nEpochs}) ==========")
+        
     for epoch in range(start_epoch+1, opt.nEpochs + start_epoch + 1):
         epoch_loss, pic_num = train(epoch)
         scheduler.step()
 
-        # 按照 save_freq 保存权重，或者到达最后一轮时强制保存
-        if epoch % opt.save_freq == 0 or epoch == (opt.nEpochs + start_epoch):
+        # 逻辑1：定期保存权重 (默认每 5 轮)
+        if epoch % opt.save_freq == 0:
+        # if epoch % opt.snapshots == 0 :
             checkpoint(epoch)
+        
+        # 逻辑2：定期验证 (默认每 1000 轮)
+        if epoch % opt.snapshots == 0:
+            # 验证时需要读取刚刚保存的权重文件
+            # 这里的路径必须和 checkpoint() 函数里保存的路径一致
+            model_out_path = checkpoint(epoch)
             
+            # 保险措施：如果当前轮次虽然要验证，但刚好没碰到保存频率（比如 save=6, val=10），则强制保存一次
+            if not os.path.exists(model_out_path):
+                checkpoint(epoch)
+
+        
+            norm_size = True
+
+            # LOL three subsets
+            if opt.dataset == 'lol_v1':
+                output_folder = 'LOLv1/'
+                label_dir = opt.data_valgt_lol_v1
+            if opt.dataset == 'lolv2_real':
+                output_folder = 'LOLv2_real/'
+                label_dir = opt.data_valgt_lolv2_real
+            if opt.dataset == 'lolv2_syn':
+                output_folder = 'LOLv2_syn/'
+                label_dir = opt.data_valgt_lolv2_syn
+            
+            # LOL-blur dataset with low_blur and high_sharp_scaled
+            if opt.dataset == 'lol_blur':
+                output_folder = 'LOL_blur/'
+                label_dir = opt.data_valgt_lol_blur
+                
+            if opt.dataset == 'SID':
+                output_folder = 'SID/'
+                label_dir = opt.data_valgt_SID
+                npy = True
+            if opt.dataset == 'SICE_mix':
+                output_folder = 'SICE_mix/'
+                label_dir = opt.data_valgt_SICE_mix
+                norm_size = False
+            if opt.dataset == 'SICE_grad':
+                output_folder = 'SICE_grad/'
+                label_dir = opt.data_valgt_SICE_grad
+                norm_size = False
+                
+            if opt.dataset == 'fivek':
+                output_folder = 'fivek/'
+                label_dir = opt.data_valgt_fivek
+                norm_size = False
+
+            im_dir = opt.val_folder + output_folder + '*.png'
+            is_lol_v1 = (opt.dataset == 'lol_v1')
+            is_lolv2_real = (opt.dataset == 'lolv2_real')
+            eval(model, testing_data_loader, model_out_path, opt.val_folder+output_folder, 
+                 norm_size=norm_size, LOL=is_lol_v1, v2=is_lolv2_real, alpha=0.8)
+            
+            avg_psnr, avg_ssim, avg_lpips = metrics(im_dir, label_dir, use_GT_mean=False)
+            print("===> Avg.PSNR: {:.4f} dB ".format(avg_psnr))
+            print("===> Avg.SSIM: {:.4f} ".format(avg_ssim))
+            print("===> Avg.LPIPS: {:.4f} ".format(avg_lpips))
+            psnr.append(avg_psnr)
+            ssim.append(avg_ssim)
+            lpips.append(avg_lpips)
+            print(psnr)
+            print(ssim)
+            print(lpips)
         torch.cuda.empty_cache()
-
-    # ================= 第二阶段：训练全部结束后，统一离线验证 =================
-    print("\n========== 训练结束，开始统一验证已保存的模型 ==========")
-    psnr_list =[]
-    ssim_list = []
-    lpips_list = []
-    evaluated_epochs =[]
-
-    for epoch in range(start_epoch+1, opt.nEpochs + start_epoch + 1):
-        if epoch % opt.save_freq == 0 or epoch == (opt.nEpochs + start_epoch):
-            model_path = f"./weights/train/epoch_{epoch}.pth"
-            
-            if os.path.exists(model_path):
-                # eval内部自带 tqdm 进度条，这里直接调用即可
-                eval(model, testing_data_loader, model_path, opt.val_folder+output_folder, 
-                     norm_size=norm_size, LOL=is_lol_v1, v2=is_lolv2_real, alpha=0.8)
-                
-                # 计算指标
-                avg_psnr, avg_ssim, avg_lpips = metrics(im_dir, label_dir, use_GT_mean=False)
-                
-                psnr_list.append(avg_psnr)
-                ssim_list.append(avg_ssim)
-                lpips_list.append(avg_lpips)
-                evaluated_epochs.append(epoch)
-                
-            torch.cuda.empty_cache()
-
-    # ================= 第三阶段：生成最终排名报告并保存为 txt =================
-    if len(psnr_list) > 0:
-        # 自动计算各项指标的最强轮次 (PSNR和SSIM越大越好，LPIPS越小越好)
-        best_psnr = max(psnr_list)
-        best_psnr_epoch = evaluated_epochs[psnr_list.index(best_psnr)]
+    
+    now = datetime.now().strftime("%Y-%m-%d")
+    with open(f"./results/training/metrics{now}.md", "w") as f:
+        f.write("dataset: "+ output_folder + "\n")  
+        f.write(f"lr: {opt.lr}\n")  
+        f.write(f"batch size: {opt.batchSize}\n")  
+        f.write(f"crop size: {opt.cropSize}\n")  
+        f.write(f"HVI_weight: {opt.HVI_weight}\n")  
+        f.write(f"L1_weight: {opt.L1_weight}\n")  
+        f.write(f"D_weight: {opt.D_weight}\n")  
+        f.write(f"E_weight: {opt.E_weight}\n")  
+        f.write(f"P_weight: {opt.P_weight}\n")  
+        f.write("| Epochs | PSNR | SSIM | LPIPS |\n")  
+        f.write("|----------------------|----------------------|----------------------|----------------------|\n")  
+        for i in range(len(psnr)):
+            f.write(f"| {opt.start_epoch+(i+1)*opt.snapshots} | { psnr[i]:.4f} | {ssim[i]:.4f} | {lpips[i]:.4f} |\n")  
         
-        best_ssim = max(ssim_list)
-        best_ssim_epoch = evaluated_epochs[ssim_list.index(best_ssim)]
-        
-        best_lpips = min(lpips_list)
-        best_lpips_epoch = evaluated_epochs[lpips_list.index(best_lpips)]
-
-        # 拼接报告字符串，严格对齐你要求的格式
-        report_str = f"\nBatch Evaluation Report for {opt.dataset}\n"
-        report_str += "Weights Dir: ./weights/train\n"
-        report_str += "{:<10} | {:<10} | {:<10} | {:<10}\n".format("Epoch", "PSNR", "SSIM", "LPIPS")
-        report_str += "-" * 55 + "\n"
-        
-        for i in range(len(psnr_list)):
-            report_str += "{:<10} | {:<10.4f} | {:<10.4f} | {:<10.4f}\n".format(
-                evaluated_epochs[i], psnr_list[i], ssim_list[i], lpips_list[i])
-            
-        report_str += "\n" + "=" * 50 + "\n"
-        report_str += "FINAL RANKING:\n"
-        report_str += f"🏆 Best PSNR : Epoch {best_psnr_epoch} ({best_psnr:.4f} dB)\n"
-        report_str += f"🏆 Best SSIM : Epoch {best_ssim_epoch} ({best_ssim:.4f})\n"
-        report_str += f"🏆 Best LPIPS: Epoch {best_lpips_epoch} ({best_lpips:.4f})\n"
-        report_str += "=" * 50 + "\n"
-
-        # 1. 在终端打印出这份排版精美的报告
-        print(report_str)
-
-        # 2. 保存为 txt 文件
-        now = datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
-        if not os.path.exists("./weights/train/"):
-            os.makedirs("./weights/train/")
-            
-        txt_path = f"./weights/train/metrics_{now}.txt"
-        with open(txt_path, "w", encoding='utf-8') as f:
-            f.write(report_str)
-            
-        print(f"\n========== 所有验证完毕，详细报告已保存至: {txt_path} ==========")
