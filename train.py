@@ -117,6 +117,35 @@ def rgb_freq_amplitude_loss(img_S, img_T):
     
 #     return loss_kd
 
+def low_freq_l1_loss(pred, target, kernel_size=11):
+    """
+    低频 L1 损失：通过均值池化过滤掉高频边缘，只约束全局亮度和色彩。
+    这样既能锚定全局颜色（拉高 PSNR），又不会因为数据集的像素错位而导致图像模糊（保住 LPIPS）。
+    """
+    # 对输出和目标分别做平均池化（相当于低通滤波）
+    padding = kernel_size // 2
+    pred_low = F.avg_pool2d(pred, kernel_size, stride=1, padding=padding)
+    target_low = F.avg_pool2d(target, kernel_size, stride=1, padding=padding)
+    
+    # 在低频图像上计算 L1 损失
+    return F.l1_loss(pred_low, target_low)
+
+def color_angle_loss(pred, target):
+    """
+    色彩夹角损失 (余弦相似度)：
+    将 RGB 视为三维向量，只约束颜色方向，完全不破坏高频锐度和细节。
+    """
+    # 加上 eps 防止除以 0
+    eps = 1e-8
+    pred_norm = pred / (torch.norm(pred, dim=1, keepdim=True) + eps)
+    target_norm = target / (torch.norm(target, dim=1, keepdim=True) + eps)
+    
+    # 计算余弦相似度 (1 代表完全同向/同色，-1 代表反向)
+    cos_sim = torch.sum(pred_norm * target_norm, dim=1)
+    
+    # 我们希望 cos_sim 趋近于 1，所以 loss 为 1 - mean(cos_sim)
+    return torch.mean(1.0 - cos_sim)
+
 def train(epoch):
     model.train()
     loss_print = 0
@@ -164,13 +193,30 @@ def train(epoch):
         # ortho_loss = model.trans.get_ortho_loss() 
         ortho_loss, phys_loss = model.trans.get_space_loss() 
         
+        # ================== [重点修改] 低频与色彩防偏约束 ==================
+        # 1. 扩大 kernel_size 到 31！让它成为“真正的”超低频滤波器，彻底无视错位！
+        loss_low_freq = low_freq_l1_loss(output_rgb, gt_rgb, kernel_size=31)
+        # 2. 新增颜色夹角损失
+        loss_color = color_angle_loss(output_rgb, gt_rgb)
+
         # ================== 6. 总 Loss 融合 ==================
         KD_weight = 0.05      # 可以从小权重开始试
         # ortho_weight = 0.01  # 保持稳定  0.01~0.5之间都可
         phys_weight = 0.05   # 新增物理约束的权重
-        current_ortho_weight = 0.1 * (0.98 ** epoch)    # 现在在探索0.1和0.5之间的差距
-                                      
-        loss = loss_rgb + opt.HVI_weight * loss_hvi + current_ortho_weight * ortho_loss + phys_weight * phys_loss + KD_weight * loss_kd
+        color_weight = 0.5   # 强力锁死颜色不偏移
+        # 正交矩阵：只在前期引导色彩空间基底，后期迅速让位
+        current_ortho_weight = 0.5 * (0.98 ** epoch) 
+
+        # 低频 L1：前 200 轮保持 1.0 全力拉升 PSNR；200 轮后逐渐衰减，让 LPIPS 放飞自我
+        if epoch < 200:
+            current_low_freq_weight = 1.0
+        else:
+            current_low_freq_weight = 1.0 * (0.99 ** (epoch - 200))
+
+        loss = loss_rgb + opt.HVI_weight * loss_hvi +current_ortho_weight * ortho_loss + phys_weight * phys_loss + \
+               KD_weight * loss_kd + current_low_freq_weight * loss_low_freq + color_weight * loss_color
+
+        # loss = loss_rgb + opt.HVI_weight * loss_hvi + current_ortho_weight * ortho_loss + phys_weight * phys_loss + KD_weight * loss_kd
         # loss = loss_rgb + opt.HVI_weight * loss_hvi + ortho_weight * ortho_loss +  KD_weight * loss_kd
         iter += 1
         
