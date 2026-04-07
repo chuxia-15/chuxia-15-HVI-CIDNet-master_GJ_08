@@ -1,0 +1,104 @@
+# . 激活环境
+conda activate tf1
+
+gpustat -i  # 简洁实时监控
+
+# 测试文件
+# you can find all weights in https://huggingface.co/papers/2502.20272
+# python eval_hf.py --path fediory/our_model_path --input_img your/img/path --alpha_s 1.0 --alpha_i 1.0 --gamma 1.0
+python eval_hf.py --path weights/LOL --input_img img_test/low --alpha_s 1.0 --alpha_i 1.0 --gamma 1.0
+
+python eval.py \
+    --unpaired \
+    --custome \
+    --custome_path img_test/low \
+    --unpaired_weights weights/train/epoch_350.pth \
+    --alpha 1.0 \
+    --gamma 1.0
+
+#------------------------------------------------------------------------------------------------------------------------#
+#---开始训练
+#------------------------------------------------------------------------------------------------------------------------#
+
+# 1. 最推荐：训练 LOL-Blur（官方权重就是这么训的）
+python train.py --dataset lol_blur --gamma True --batchSize 8 --nEpochs 1000
+
+# 2. 训练 LOL-v1
+python train.py --dataset lol_v1 --gamma True --batchSize 9 --nEpochs 500
+
+# 3. 训练 LOL-v2 Real（真实低光，泛化最好）
+python train.py --dataset lolv2_real --gamma True --batchSize 9 --nEpochs 500
+#    训练 LOL-v2 syn
+python train.py --dataset lolv2_syn  --gamma True --batchSize 9 --nEpochs 500
+
+# 4. 继续训练（比如已经训到 epoch_500）
+python train.py --dataset lol_blur --start_epoch 500 --gamma True
+
+python train.py --dataset lolv2_real --start_epoch 160
+
+## 验证参数，选出最佳的模型参数：
+python tt.py --dataset lol_v1 
+python tt.py --dataset lolv2_syn
+python tt.py --dataset lolv2_real 
+
+## 将选出的最好的参数进行验证，生成最佳图片
+python eval.py --custome
+python eval.py --lol_v2_syn
+
+#参数优化
+python eval.py --custome  --unpaired_weights weights/train/best_fused_model.pth        #需要更行参数模型路径
+python measure.py --lol_v2_real --use_GT_mean  #需要将生成的图片放入文件夹lol_v2_real中
+
+
+
+#说明-------
+下面是你贴出的 data/options.py（最新版）里所有参数的详细中文解释，我按功能分组，便于你快速理解和调参。
+参数名,             类型,   默认值,    详细解释（超重要参数标★）
+batchSize,          int,    8,        每批训练多少张图片。显存够的话可以改大（16/32），加速训练。★
+cropSize,           int,    256,      随机裁剪的 patch 大小（256×256）。改成 192 或 384 看显存。★
+nEpochs,            int,    1000,     总共训练多少个 epoch。LOL-Blur 一般 800~1000 就够了。★
+start_epoch,        int,    0,        >0 时表示从某个 checkpoint 继续训练（配合 weights/train/epoch_XX.pth 使用）
+snapshots,          int,    10,       每多少个 epoch 保存一次权重（比如 10 → 10、20、30… 保存）★
+lr,                 float,  1e-4,     初始学习率。最新版默认 0.0001，比老版更稳。★
+gpu_mode,           bool,   True,     是否用 GPU
+shuffle,            bool,   True,     训练时是否打乱数据
+threads,            int,    16,       DataLoader 加载线程数。Windows 建议改成 0~4，否则容易卡死
+cos_restart_cyclic, bool,   False,    是否用循环余弦退火（很少用）
+cos_restart,        bool,   True,     是否用带重启的余弦退火（推荐开，训练更稳）★
+warmup_epochs,      int,    3,        前几个 epoch 学习率线性 warm-up（防前几轮梯度爆炸）★
+start_warmup,       bool,   True,     是否开启 warm-up
+dataset,            str,    'lol_v1', "选择训练哪个数据集！！！最重要参数★
+                                      可选：lol_v1、lolv2_real、lolv2_syn、lol_blur、SID、SICE_mix、SICE_grad、fivek"
+
+数据集路径参数（只需要改你自己的数据集路径）
+参数名,                      默认路径示例,                            用途
+--data_train_lol_blur,      ./datasets/LOL_blur/train,              LOL-Blur 训练对文件夹（里面放成对的低光+高清图）
+--data_train_lol_v1,        ./datasets/LOLdataset/our485,           LOL-v1 485张训练集
+--data_train_lolv2_real,    ./datasets/LOLv2/Real_captured/Train,   LOL-v2 真实场景训练集
+--data_train_lolv2_syn,     ./datasets/LOLv2/Synthetic/Train,       LOL-v2 合成训练集
+--data_train_SID,           ./datasets/Sony_total_dark/train,       SID Sony 暗光数据集
+--data_train_SICE,          ./datasets/SICE/Dataset/train,          SICE 多光照训练集
+--data_train_fivek,         ./datasets/FiveK/train,                 MIT-Adobe FiveK 训练集   
+
+验证路径（训练时每 snapshots 会自动验证一次）：
+参数名,                      用途
+--data_val_lol_blur,        LOL-Blur 测试低光图
+--data_valgt_lol_blur,      LOL-Blur 测试 GT（已缩放版）
+
+其他数据集同理，都有 val 和 valgt 对应路径,
+
+
+
+损失权重（调参神器）
+参数名,          默认值,     解释
+HVI_weight,     1.0,        HVI空间损失权重（越大细节越丰富）★
+L1_weight,      1.0,        L1像素损失
+D_weight,       0.5,        SSIM 损失权重
+E_weight,       50.0,       边缘损失权重（越大边缘越锐利）★
+P_weight,       1e-2,       感知损失权重（开得太大容易过曝）
+
+
+梯度相关（防爆炸）
+参数名,          默认值,     解释
+grad_detect,    False,      开启梯度异常检测（慢）
+grad_clip,      True,       梯度裁剪（默认开，防止梯度偶尔爆炸）★
