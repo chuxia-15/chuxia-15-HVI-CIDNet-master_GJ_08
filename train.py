@@ -279,7 +279,7 @@ def init_loss():
     L1_weight   = opt.L1_weight
     D_weight    = opt.D_weight 
     E_weight    = opt.E_weight 
-    P_weight    = 1.0
+    P_weight    = opt.P_weight
     
     L1_loss= L1Loss(loss_weight=L1_weight, reduction='mean').cuda()
     D_loss = SSIM(weight=D_weight).cuda()
