@@ -9,6 +9,7 @@ from torch.utils.data import DataLoader
 from net.CIDNet import CIDNet
 from data.options import option
 from measure import metrics
+from eval import eval
 from data.data import *
 from loss.losses import *
 from data.scheduler import *
@@ -342,8 +343,69 @@ if __name__ == '__main__':
 
     # ================= 第二阶段：训练全部结束后，统一离线验证 =================
     print("\n========== 训练结束，开始统一验证已保存的模型 ==========")
-    import subprocess
-    cmd = ["python", "tt.py","--dataset lolv2_real" ]
-    subprocess.run(cmd, check=True)
-    # print(f"\n========== 所有验证完毕，详细报告已保存至: {txt_path} ==========")
+    psnr_list =[]
+    ssim_list = []
+    lpips_list = []
+    evaluated_epochs =[]
 
+    for epoch in range(start_epoch+1, opt.nEpochs + start_epoch + 1):
+        if epoch % opt.save_freq == 0 or epoch == (opt.nEpochs + start_epoch):
+            model_path = f"./weights/train/epoch_{epoch}.pth"
+            
+            if os.path.exists(model_path):
+                # eval内部自带 tqdm 进度条，这里直接调用即可
+                eval(model, testing_data_loader, model_path, opt.val_folder+output_folder, 
+                     norm_size=norm_size, LOL=is_lol_v1, v2=is_lolv2_real, alpha=0.8)
+                
+                # 计算指标
+                avg_psnr, avg_ssim, avg_lpips = metrics(im_dir, label_dir, use_GT_mean=False)
+                
+                psnr_list.append(avg_psnr)
+                ssim_list.append(avg_ssim)
+                lpips_list.append(avg_lpips)
+                evaluated_epochs.append(epoch)
+                
+            torch.cuda.empty_cache()
+
+    # ================= 第三阶段：生成最终排名报告并保存为 txt =================
+    if len(psnr_list) > 0:
+        # 自动计算各项指标的最强轮次 (PSNR和SSIM越大越好，LPIPS越小越好)
+        best_psnr = max(psnr_list)
+        best_psnr_epoch = evaluated_epochs[psnr_list.index(best_psnr)]
+        
+        best_ssim = max(ssim_list)
+        best_ssim_epoch = evaluated_epochs[ssim_list.index(best_ssim)]
+        
+        best_lpips = min(lpips_list)
+        best_lpips_epoch = evaluated_epochs[lpips_list.index(best_lpips)]
+
+        # 拼接报告字符串，严格对齐你要求的格式
+        report_str = f"\nBatch Evaluation Report for {opt.dataset}\n"
+        report_str += "Weights Dir: ./weights/train\n"
+        report_str += "{:<10} | {:<10} | {:<10} | {:<10}\n".format("Epoch", "PSNR", "SSIM", "LPIPS")
+        report_str += "-" * 55 + "\n"
+        
+        for i in range(len(psnr_list)):
+            report_str += "{:<10} | {:<10.4f} | {:<10.4f} | {:<10.4f}\n".format(
+                evaluated_epochs[i], psnr_list[i], ssim_list[i], lpips_list[i])
+            
+        report_str += "\n" + "=" * 50 + "\n"
+        report_str += "FINAL RANKING:\n"
+        report_str += f"🏆 Best PSNR : Epoch {best_psnr_epoch} ({best_psnr:.4f} dB)\n"
+        report_str += f"🏆 Best SSIM : Epoch {best_ssim_epoch} ({best_ssim:.4f})\n"
+        report_str += f"🏆 Best LPIPS: Epoch {best_lpips_epoch} ({best_lpips:.4f})\n"
+        report_str += "=" * 50 + "\n"
+
+        # 1. 在终端打印出这份排版精美的报告
+        print(report_str)
+
+        # 2. 保存为 txt 文件
+        now = datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
+        if not os.path.exists("./weights/train/"):
+            os.makedirs("./weights/train/")
+            
+        txt_path = f"./weights/train/metrics_{now}.txt"
+        with open(txt_path, "w", encoding='utf-8') as f:
+            f.write(report_str)
+            
+        print(f"\n========== 所有验证完毕，详细报告已保存至: {txt_path} ==========")
