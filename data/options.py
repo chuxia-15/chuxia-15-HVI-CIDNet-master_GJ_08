@@ -79,7 +79,7 @@ def option():
     
     
     # choose which dataset you want to train
-    parser.add_argument('--dataset', type=str, default='lol_v1',
+    parser.add_argument('--dataset', type=str, default='lolv2_real',
     choices=['lol_v1',
              'lolv2_real',
              'lolv2_syn',
