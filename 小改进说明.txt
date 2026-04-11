@@ -1,0 +1,32 @@
+    
+    
+    
+2026-4-11 在服务器3090中跑出来的，效果还行：
+==================================================
+FINAL RANKING:
+🏆 Best PSNR : Epoch 160 (23.3883 dB)
+🏆 Best SSIM : Epoch 500 (0.8574)
+🏆 Best LPIPS: Epoch 455 (0.1165)
+==================================================
+160        | 23.3883    | 0.8385     | 0.1428    
+500        | 23.0912    | 0.8574     | 0.1204    
+455        | 22.8182    | 0.8559     | 0.1165    
+    
+
+其中的小改动如下：
+
+    # ================== 6. 总 Loss 融合 ==================
+        KD_weight = 0.1      # 可以从小权重开始试
+        # ortho_weight = 0.01  # 保持稳定  0.01~0.5之间都可
+        phys_weight = 0.05   # 新增物理约束的权重
+        current_ortho_weight = 0.5 * (0.98 ** epoch)    # 现在在探索0.1和0.5之间的差距
+                                      
+        loss = loss_rgb + opt.HVI_weight * loss_hvi + current_ortho_weight * ortho_loss + phys_weight * phys_loss + KD_weight * loss_kd
+
+
+
+
+    P_weight    = 1.0
+
+
+
