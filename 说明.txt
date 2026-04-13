@@ -46,7 +46,7 @@ python eval.py --custome
 python eval.py --lol_v2_syn
 
 #参数优化
-python eval.py --custome  --unpaired_weights weights/train/best_fused_model.pth        #需要更行参数模型路径
+python eval.py --custome  --unpaired_weights weights/train/LOLv2_real/4.06/epoch_525.pth        #需要更行参数模型路径
 python measure.py --lol_v2_real --use_GT_mean  #需要将生成的图片放入文件夹lol_v2_real中
 
 

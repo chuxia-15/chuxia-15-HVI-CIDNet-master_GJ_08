@@ -157,7 +157,7 @@ if __name__ == '__main__':
     
     elif ep.custome: # 把 custome 提出来单独做一个分支
         eval_data = DataLoader(dataset=get_SICE_eval_set(ep.custome_path), num_workers=num_workers, batch_size=1, shuffle=False)
-        output_folder = './output/LOLv2_real'
+        output_folder = './output/custome-4-06/SSIM'
         # alpha = 0.8
         norm_size = False
         weight_path = ep.unpaired_weights # 或者默认的别的路径
@@ -169,7 +169,7 @@ if __name__ == '__main__':
         elif ep.MEF: eval_data = DataLoader(dataset=get_SICE_eval_set("./datasets/MEF"), num_workers=num_workers, batch_size=1, shuffle=False); output_folder = './output/MEF/'
         elif ep.NPE: eval_data = DataLoader(dataset=get_SICE_eval_set("./datasets/NPE"), num_workers=num_workers, batch_size=1, shuffle=False); output_folder = './output/NPE/'
         elif ep.VV: eval_data = DataLoader(dataset=get_SICE_eval_set("./datasets/VV"), num_workers=num_workers, batch_size=1, shuffle=False); output_folder = './output/VV/'
-        elif ep.custome: eval_data = DataLoader(dataset=get_SICE_eval_set(ep.custome_path), num_workers=num_workers, batch_size=1, shuffle=False); output_folder = './output/custome-3.21/zjcstu'
+        elif ep.custome: eval_data = DataLoader(dataset=get_SICE_eval_set(ep.custome_path), num_workers=num_workers, batch_size=1, shuffle=False); output_folder = './output/custome-4-06/PSNR'
         alpha = ep.alpha; norm_size = False
         weight_path = ep.unpaired_weights
         
