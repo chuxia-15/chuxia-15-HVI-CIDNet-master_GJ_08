@@ -182,10 +182,10 @@ def train(epoch):
         loss_low_freq = low_freq_l1_loss(output_rgb, gt_rgb, kernel_size=15)
 
         # ================== 7. 总 Loss 融合 ==================
-        KD_weight = 0.1      # 可以从小权重开始试
+        KD_weight = 0.15      # 可以从小权重开始试
         # ortho_weight = 0.01  # 保持稳定  0.01~0.5之间都可
         phys_weight = 0.05   # 新增物理约束的权重
-        current_ortho_weight = 0.5 * (0.98 ** epoch)    # 现在在探索0.1和0.5之间的差距
+        current_ortho_weight = 0.5 * (0.97 ** epoch)    # 现在在探索0.1和0.5之间的差距
         LowFreq_weight = 1.0  # 给予低频约束足够的权重
                 
         loss   = loss_rgb + opt.HVI_weight * loss_hvi + current_ortho_weight * ortho_loss + phys_weight * phys_loss + KD_weight * loss_kd + \
