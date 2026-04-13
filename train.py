@@ -83,6 +83,19 @@ def rgb_freq_amplitude_loss(img_S, img_T):
     loss_kd = F.l1_loss(log_amp_S, log_amp_T)
     
     return loss_kd
+
+def low_freq_l1_loss(pred, target, kernel_size=11):
+    """
+    低频 L1 损失：通过均值池化过滤掉高频边缘，只约束全局亮度和色彩。
+    这样既能锚定全局颜色（拉高 PSNR），又不会因为数据集的像素错位而导致图像模糊（保住 LPIPS）。
+    """
+    # 对输出和目标分别做平均池化（相当于低通滤波）
+    padding = kernel_size // 2
+    pred_low = F.avg_pool2d(pred, kernel_size, stride=1, padding=padding)
+    target_low = F.avg_pool2d(target, kernel_size, stride=1, padding=padding)
+    
+    # 在低频图像上计算 L1 损失
+    return F.l1_loss(pred_low, target_low)
 # def rgb_freq_amplitude_loss(img_S, img_T):
 #     """
 #     图像级频域振幅蒸馏 Loss
@@ -164,13 +177,20 @@ def train(epoch):
         # ortho_loss = model.trans.get_ortho_loss() 
         ortho_loss, phys_loss = model.trans.get_space_loss() 
         
-        # ================== 6. 总 Loss 融合 ==================
-        KD_weight = 0.1      # 可以从小权重开始试
+        # ================== 新增：6. 低频对齐损失 ==================
+        # 用 11x11 或 15x15 的大核进行低通滤波，强行拉回全局 PSNR！
+        loss_low_freq = low_freq_l1_loss(output_rgb, gt_rgb, kernel_size=15)
+
+        # ================== 7. 总 Loss 融合 ==================
+        KD_weight = 0.05      # 可以从小权重开始试
         # ortho_weight = 0.01  # 保持稳定  0.01~0.5之间都可
         phys_weight = 0.05   # 新增物理约束的权重
-        current_ortho_weight = 0.1 * (0.98 ** epoch)    # 现在在探索0.1和0.5之间的差距
-                                      
-        loss = loss_rgb + opt.HVI_weight * loss_hvi + current_ortho_weight * ortho_loss + phys_weight * phys_loss + KD_weight * loss_kd
+        current_ortho_weight = 0.5 * (0.98 ** epoch)    # 现在在探索0.1和0.5之间的差距
+        LowFreq_weight = 1.0  # 给予低频约束足够的权重
+                
+        loss   = loss_rgb + opt.HVI_weight * loss_hvi + current_ortho_weight * ortho_loss + phys_weight * phys_loss + KD_weight * loss_kd + \
+                LowFreq_weight * loss_low_freq                              
+        # loss = loss_rgb + opt.HVI_weight * loss_hvi + current_ortho_weight * ortho_loss + phys_weight * phys_loss + KD_weight * loss_kd
         # loss = loss_rgb + opt.HVI_weight * loss_hvi + ortho_weight * ortho_loss +  KD_weight * loss_kd
         iter += 1
         

@@ -12,6 +12,7 @@ FINAL RANKING:
 500        | 23.0912    | 0.8574     | 0.1204    
 455        | 22.8182    | 0.8559     | 0.1165    
     
+指标保存路径:D:\python-wenjian\python_wen_jian\00-GitHub\HVI-CIDNet-master\HVI-CIDNet-master_GJ_08\weights\train\LOLv2_real\4_11
 
 其中的小改动如下：
 
@@ -40,6 +41,7 @@ FINAL RANKING:
 425        | 22.5606    | 0.8526     | 0.1347    
 325        | 21.6065    | 0.8453     | 0.1235    
     
+指标保存路径:D:\python-wenjian\python_wen_jian\00-GitHub\HVI-CIDNet-master\HVI-CIDNet-master_GJ_08\weights\train\LOLv2_real\4_12\FWQ-01
 
 其中的小改动如下：
 
@@ -55,3 +57,21 @@ FINAL RANKING:
 
 
     P_weight    = 1.0
+
+
+2026-4-12-13:00  今天试着猜一下之前的版本,看看是否是这样:
+
+        # ================== 新增：6. 低频对齐损失 ==================
+        # 用 11x11 或 15x15 的大核进行低通滤波，强行拉回全局 PSNR！
+        loss_low_freq = low_freq_l1_loss(output_rgb, gt_rgb, kernel_size=15)
+
+        # ================== 7. 总 Loss 融合 ==================
+        KD_weight = 0.05      # 可以从小权重开始试
+        # ortho_weight = 0.01  # 保持稳定  0.01~0.5之间都可
+        phys_weight = 0.05   # 新增物理约束的权重
+        current_ortho_weight = 0.5 * (0.98 ** epoch)    # 现在在探索0.1和0.5之间的差距
+        LowFreq_weight = 1.0  # 给予低频约束足够的权重
+                
+        loss   = loss_rgb + opt.HVI_weight * loss_hvi + current_ortho_weight * ortho_loss + phys_weight * phys_loss + KD_weight * loss_kd + \
+                LowFreq_weight * loss_low_freq 
+
