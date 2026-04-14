@@ -18,7 +18,7 @@ from torch.utils.data import DataLoader
 # 引入项目模块
 from net.CIDNet import CIDNet
 from data.data import get_eval_set # 只需要引入这个即可
-
+from datetime import datetime
 # -------------------------------------------------------------------
 # 1. 鲁棒的指标计算函数
 # -------------------------------------------------------------------
@@ -201,9 +201,11 @@ if __name__ == '__main__':
     best_ssim = {"epoch": 0, "val": 0.0}
     best_lpips = {"epoch": 0, "val": 99.9}
     
-    # 结果日志文件
-    log_path = os.path.join(args.weights_dir, "batch_test_results.txt")
-    with open(log_path, "w") as f:
+    # 2. 保存为 txt 文件
+    now = datetime.now().strftime("%Y-%m-%d_%H-%M-%S")          
+    log_path = f"./weights/train/metrics_{now}.txt"
+    with open(log_path, "w", encoding='utf-8') as f:
+
         f.write(f"Batch Evaluation Report for {args.dataset}\n")
         f.write(f"Weights Dir: {args.weights_dir}\n")
         f.write(f"{'Epoch':<10} | {'PSNR':<10} | {'SSIM':<10} | {'LPIPS':<10}\n")
