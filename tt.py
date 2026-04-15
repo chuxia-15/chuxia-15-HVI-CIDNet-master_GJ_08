@@ -203,7 +203,7 @@ if __name__ == '__main__':
     
     # 2. 保存为 txt 文件
     now = datetime.now().strftime("%Y-%m-%d_%H-%M-%S")          
-    log_path = f"./weights/train/metrics_{now}.txt"
+    log_path = f"./weights/train/A_metrics_{now}.txt"
     with open(log_path, "w", encoding='utf-8') as f:
 
         f.write(f"Batch Evaluation Report for {args.dataset}\n")
