@@ -84,8 +84,6 @@ def rgb_freq_amplitude_loss(img_S, img_T):
     loss_kd = F.l1_loss(log_amp_S, log_amp_T)
     
     return loss_kd
-
-
 # def rgb_freq_amplitude_loss(img_S, img_T):
 #     """
 #     图像级频域振幅蒸馏 Loss
@@ -134,7 +132,7 @@ def train(epoch):
         im1 = im1.cuda()
         im2 = im2.cuda()
         
-        # ================== 1. 老师模型生成指导目标 ==================
+    # ================== 1. 老师模型生成指导目标 ==================
         # with torch.no_grad():
         #     # 这里你可以选择老师的输出，但我还是强烈建议你先用 im2 (GT原图) 试试！
         #     # 如果用老师：
@@ -169,11 +167,10 @@ def train(epoch):
         
         # ================== 6. 总 Loss 融合 ==================
         KD_weight = 0.1      # 可以从小权重开始试
-        # ortho_weight = 0.01  # 保持稳定  0.01~0.5之间都可
+        ortho_weight = 0.1  # 保持稳定  0.01~0.5之间都可
         phys_weight = 0.05   # 新增物理约束的权重
-        current_ortho_weight = 0.5 * (0.98 ** epoch)    # 现在在探索0.1和0.5之间的差距
-                                      
-        loss = loss_rgb + opt.HVI_weight * loss_hvi + current_ortho_weight * ortho_loss + phys_weight * phys_loss + KD_weight * loss_kd
+        
+        loss = loss_rgb + opt.HVI_weight * loss_hvi + ortho_weight * ortho_loss + phys_weight * phys_loss + KD_weight * loss_kd
         # loss = loss_rgb + opt.HVI_weight * loss_hvi + ortho_weight * ortho_loss +  KD_weight * loss_kd
         iter += 1
         
@@ -363,69 +360,4 @@ if __name__ == '__main__':
         print(f"\n❌ [Error] 自动调用 tt.py 失败。你可以稍后尝试手动运行。错误码：{e.returncode}")
     except FileNotFoundError:
         print(f"\n❌ [Error] 找不到 tt.py 文件，请确保它与 train.py 位于同一根目录下。")
-    # psnr_list =[]
-    # ssim_list = []
-    # lpips_list = []
-    # evaluated_epochs =[]
-
-    # for epoch in range(start_epoch+1, opt.nEpochs + start_epoch + 1):
-    #     if epoch % opt.save_freq == 0 or epoch == (opt.nEpochs + start_epoch):
-    #         model_path = f"./weights/train/epoch_{epoch}.pth"
-            
-    #         if os.path.exists(model_path):
-    #             # eval内部自带 tqdm 进度条，这里直接调用即可
-    #             eval(model, testing_data_loader, model_path, opt.val_folder+output_folder, 
-    #                  norm_size=norm_size, LOL=is_lol_v1, v2=is_lolv2_real, alpha=0.8)
-                
-    #             # 计算指标
-    #             avg_psnr, avg_ssim, avg_lpips = metrics(im_dir, label_dir, use_GT_mean=False)
-                
-    #             psnr_list.append(avg_psnr)
-    #             ssim_list.append(avg_ssim)
-    #             lpips_list.append(avg_lpips)
-    #             evaluated_epochs.append(epoch)
-                
-    #         torch.cuda.empty_cache()
-
-    # # ================= 第三阶段：生成最终排名报告并保存为 txt =================
-    # if len(psnr_list) > 0:
-    #     # 自动计算各项指标的最强轮次 (PSNR和SSIM越大越好，LPIPS越小越好)
-    #     best_psnr = max(psnr_list)
-    #     best_psnr_epoch = evaluated_epochs[psnr_list.index(best_psnr)]
-        
-    #     best_ssim = max(ssim_list)
-    #     best_ssim_epoch = evaluated_epochs[ssim_list.index(best_ssim)]
-        
-    #     best_lpips = min(lpips_list)
-    #     best_lpips_epoch = evaluated_epochs[lpips_list.index(best_lpips)]
-
-    #     # 拼接报告字符串，严格对齐你要求的格式
-    #     report_str = f"\nBatch Evaluation Report for {opt.dataset}\n"
-    #     report_str += "Weights Dir: ./weights/train\n"
-    #     report_str += "{:<10} | {:<10} | {:<10} | {:<10}\n".format("Epoch", "PSNR", "SSIM", "LPIPS")
-    #     report_str += "-" * 55 + "\n"
-        
-    #     for i in range(len(psnr_list)):
-    #         report_str += "{:<10} | {:<10.4f} | {:<10.4f} | {:<10.4f}\n".format(
-    #             evaluated_epochs[i], psnr_list[i], ssim_list[i], lpips_list[i])
-            
-    #     report_str += "\n" + "=" * 50 + "\n"
-    #     report_str += "FINAL RANKING:\n"
-    #     report_str += f"🏆 Best PSNR : Epoch {best_psnr_epoch} ({best_psnr:.4f} dB)\n"
-    #     report_str += f"🏆 Best SSIM : Epoch {best_ssim_epoch} ({best_ssim:.4f})\n"
-    #     report_str += f"🏆 Best LPIPS: Epoch {best_lpips_epoch} ({best_lpips:.4f})\n"
-    #     report_str += "=" * 50 + "\n"
-
-    #     # 1. 在终端打印出这份排版精美的报告
-    #     print(report_str)
-
-    #     # 2. 保存为 txt 文件
-    #     now = datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
-    #     if not os.path.exists("./weights/train/"):
-    #         os.makedirs("./weights/train/")
-            
-    #     txt_path = f"./weights/train/metrics_{now}.txt"
-    #     with open(txt_path, "w", encoding='utf-8') as f:
-    #         f.write(report_str)
-            
-    #     print(f"\n========== 所有验证完毕，详细报告已保存至: {txt_path} ==========")
+  
