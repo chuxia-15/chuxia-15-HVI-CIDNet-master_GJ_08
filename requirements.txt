@@ -1,85 +1,127 @@
 absl-py==2.3.1
 addict==2.4.0
+aiofiles==24.1.0
+annotated-doc==0.0.4
+annotated-types==0.7.0
+ansicon==1.89.0
 anyio==4.11.0
+asttokens==3.0.1
 astunparse==1.6.3
-# -e git+https://github.com/xinntao/BasicSR.git@8d56e3a045f9fb3e1d8872f92ee4a4f07f886b0a#egg=basicsr
-# brotlicffi @ file:///C:/miniconda3/conda-bld/brotlicffi_1761745218276/work
-# certifi @ file:///C:/miniconda3/conda-bld/certifi_1759786080784/work/certifi
-# cffi @ file:///C:/miniconda3/conda-bld/cffi_1760098049787/work
-# charset-normalizer @ file:///C:/miniconda3/conda-bld/charset-normalizer_1761744977248/work
-click==8.1.8
+blessed==1.37.0
+brisque==0.2.0
+brotli==1.2.0
+certifi==2025.11.12
+charset-normalizer==3.4.4
+click==8.3.2
 colorama==0.4.6
+comm==0.2.3
 complexPyTorch==0.4
 contourpy==1.3.0
 cycler==0.12.1
+debugpy==1.8.20
+decorator==5.2.1
 einops==0.8.1
 exceptiongroup==1.3.0
-# filelock @ file:///C:/b/abs_758187j281/croot/filelock_1744281404850/work
+executing==2.2.1
+fastapi==0.135.3
+ffmpy==1.0.0
+filelock==3.20.1
 flatbuffers==25.9.23
 fonttools==4.60.1
 fsspec==2025.9.0
 future==1.0.0
 gast==0.6.0
-# gmpy2 @ file:///C:/b/abs_d8ki0o0h97/croot/gmpy2_1738085498525/work
 google-pasta==0.2.0
+gpustat==1.1.1
+gradio==6.11.0
+gradio_client==2.4.0
+groovy==0.1.2
 grpcio==1.76.0
 h11==0.16.0
 h5py==3.14.0
+hf-gradio==0.3.0
 hf-xet==1.2.0
 httpcore==1.0.9
 httpx==0.28.1
 huggingface_hub==1.1.4
-# idna @ file:///C:/miniconda3/conda-bld/idna_1761912043328/work
+idna==3.11
 ImageIO==2.37.2
 importlib_metadata==8.7.0
 importlib_resources==6.5.2
-# Jinja2 @ file:///C:/b/abs_920kup4e6u/croot/jinja2_1741711580669/work
+intel-cmplr-lib-ur==2025.3.1
+intel-openmp==2025.3.1
+ipykernel==7.2.0
+ipython==9.11.0
+ipython_pygments_lexers==1.1.1
+jedi==0.19.2
+Jinja2==3.1.6
+jinxed==1.4.0
+jupyter_client==8.8.0
+jupyter_core==5.9.1
 keras==3.10.0
 kiwisolver==1.4.7
 lazy_loader==0.4
 libclang==18.1.1
+libsvm-official==3.37.0
 lmdb==1.7.5
 lpips==0.1.4
 Markdown==3.9
 markdown-it-py==3.0.0
-# MarkupSafe @ file:///C:/b/abs_a0ma7ge0jc/croot/markupsafe_1738584052792/work
+MarkupSafe==3.0.3
 matplotlib==3.9.4
+matplotlib-inline==0.2.1
 mdurl==0.1.2
-# mkl-service==2.4.0
-# mkl_fft @ file:///C:/Users/dev-admin/mkl/mkl_fft_1730823082242/work
-# mkl_random @ file:///C:/Users/dev-admin/mkl/mkl_random_1730822522280/work
+mkl==2025.3.0
+mkl-service==2.4.2
 ml_dtypes==0.5.3
-# mpmath @ file:///C:/b/abs_7833jrbiox/croot/mpmath_1690848321154/work
+mpmath==1.3.0
 namex==0.1.0
-# networkx @ file:///C:/b/abs_3bxnu56g9d/croot/networkx_1717597507456/work
-numpy==1.26.4
+nest-asyncio==1.6.0
+networkx==3.6.1
+numpy==2.2.6
+nvidia-ml-py==13.595.45
+onemkl-license==2025.3.0
 opencv-python==4.12.0.88
 opt_einsum==3.4.0
 optree==0.17.0
-packaging==25.0
+orjson==3.11.8
+packaging==26.0
 pandas==2.3.3
-# pillow @ file:///C:/b/abs_b50vowcrzo/croot/pillow_1738010273782/work
-platformdirs==4.4.0
+parso==0.8.6
+pillow==12.0.0
+platformdirs==4.9.4
+prompt_toolkit==3.0.52
 protobuf==6.33.0
-# pycparser @ file:///C:/miniconda3/conda-bld/pycparser_1757496061107/work
+psutil==7.2.2
+pure_eval==0.2.3
+pydantic==2.12.5
+pydantic_core==2.41.5
+pydub==0.25.1
 Pygments==2.19.2
 pyparsing==3.2.5
-# PySocks @ file:///C:/miniconda3/conda-bld/pysocks_1761753077861/work
 python-dateutil==2.9.0.post0
+python-multipart==0.0.24
 pytorch-msssim==1.0.0
 pytz==2025.2
 PyYAML==6.0.3
-# requests @ file:///C:/b/abs_f53smfvswb/croot/requests_1756709376206/work
+pyzmq==27.1.0
+requests==2.32.5
 rich==14.2.0
+safehttpx==0.1.7
 safetensors==0.7.0
 scikit-image==0.24.0
 scipy==1.13.1
+semantic-version==2.10.0
+setuptools==80.9.0
 sewar==0.4.6
 shellingham==1.5.4
 six==1.17.0
 sniffio==1.3.1
-# sympy @ file:///C:/b/abs_f1v7nwa6vp/croot/sympy_1756713483242/work
-# tb-nightly==2.21.0a20251023
+stack-data==0.6.3
+starlette==1.0.0
+sympy==1.14.0
+tbb==2022.3.0
+tcmlib==1.4.1
 tensorboard==2.20.0
 tensorboard-data-server==0.7.2
 tensorboardX==2.6.4
@@ -88,16 +130,24 @@ termcolor==3.1.0
 thop==0.1.1.post2209072238
 tifffile==2024.8.30
 tomli==2.3.0
-torch==2.7.0+cu128
-torchaudio==2.7.0+cu128
-torchvision==0.22.0+cu128
+tomlkit==0.13.3
+torch==2.9.1+cu128
+torchaudio==2.9.1+cu128
+torchvision==0.24.1+cu128
+tornado==6.5.5
 tqdm==4.67.1
+traitlets==5.14.3
+typer==0.24.1
 typer-slim==0.20.0
-# typing_extensions @ file:///C:/b/abs_ecq8gc0vbm/croot/typing_extensions_1756281142218/work
+typing-inspection==0.4.2
+typing_extensions==4.15.0
 tzdata==2025.2
-# urllib3 @ file:///C:/b/abs_393g1ayee_/croot/urllib3_1750775481226/work
+umf==1.0.2
+urllib3==2.6.2
+uvicorn==0.44.0
+wcwidth==0.6.0
 Werkzeug==3.1.3
-# win_inet_pton @ file:///C:/miniconda3/conda-bld/win_inet_pton_1761746274727/work
+wheel==0.45.1
 wrapt==2.0.1
 yapf==0.43.0
 zipp==3.23.0
