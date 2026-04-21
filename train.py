@@ -161,17 +161,15 @@ def train(epoch):
         # 用学生跑出来的最终图片，去对比目标图片(GT或老师输出)的频域特征！
         loss_kd = rgb_freq_amplitude_loss(output_rgb, target_img)
 
-        # ================== 5. 你新增的正交损失 ==================
-        # ortho_loss = model.trans.get_ortho_loss() 
-        ortho_loss, phys_loss = model.trans.get_space_loss() 
+        # ================== 5. 新增的正交损失 ==================
+        ortho_loss = model.trans.get_ortho_loss() 
         
         # ================== 6. 总 Loss 融合 ==================
         KD_weight = 0.1      # 可以从小权重开始试
-        ortho_weight = 0.5  # 保持稳定  0.01~0.5之间都可        总结：跳到0.5和0.1都不行，都没有达到要求
-        phys_weight = 0.05   # 新增物理约束的权重
+        ortho_weight = 0.1  # 保持稳定  0.01~0.5之间都可
         
-        loss = loss_rgb + opt.HVI_weight * loss_hvi + ortho_weight * ortho_loss + phys_weight * phys_loss + KD_weight * loss_kd
-        # loss = loss_rgb + opt.HVI_weight * loss_hvi + ortho_weight * ortho_loss +  KD_weight * loss_kd
+        
+        loss = loss_rgb + opt.HVI_weight * loss_hvi + ortho_weight * ortho_loss +  KD_weight * loss_kd
         iter += 1
         
         if opt.grad_clip:
