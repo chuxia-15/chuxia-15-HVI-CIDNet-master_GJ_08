@@ -167,7 +167,7 @@ def train(epoch):
         
         # ================== 6. 总 Loss 融合 ==================
         KD_weight = 0.1      # 可以从小权重开始试
-        ortho_weight = 0.5  # 保持稳定  0.01~0.5之间都可
+        ortho_weight = 0.5  # 保持稳定  0.01~0.5之间都可        总结：跳到0.5和0.1都不行，都没有达到要求
         phys_weight = 0.05   # 新增物理约束的权重
         
         loss = loss_rgb + opt.HVI_weight * loss_hvi + ortho_weight * ortho_loss + phys_weight * phys_loss + KD_weight * loss_kd
