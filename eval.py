@@ -85,7 +85,8 @@ if __name__ == '__main__':
 
     # 自定义数据集
     eval_parser.add_argument('--custome', action='store_true', help='output custome dataset')
-    eval_parser.add_argument('--custome_path', type=str, default='datasets/LOLv2/Real_captured/Test/Low')
+    # eval_parser.add_argument('--custome_path', type=str, default='datasets/LOLv2/Real_captured/Test/Low')   #这是v2-real图片
+    eval_parser.add_argument('--custome_path', type=str, default='datasets/LOLv2/Synthetic/Test/Low')   #这是v2-syn图片
     # v2测试集（100张图片） datasets/LOLv2/Real_captured/Test/Low
     # 自选测试集 D:/python-wenjian/python_wen_jian/00-GitHub/HVI-CIDNet-master/img_test/low
 
@@ -157,7 +158,7 @@ if __name__ == '__main__':
     
     elif ep.custome: # 把 custome 提出来单独做一个分支
         eval_data = DataLoader(dataset=get_SICE_eval_set(ep.custome_path), num_workers=num_workers, batch_size=1, shuffle=False)
-        output_folder = './output/custome-4-06/SSIM'
+        output_folder = './output/custome-4-21/3-22/LPIPS'
         # alpha = 0.8
         norm_size = False
         weight_path = ep.unpaired_weights # 或者默认的别的路径
