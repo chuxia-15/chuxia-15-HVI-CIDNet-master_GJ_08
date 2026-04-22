@@ -103,8 +103,8 @@ class RGB_HVI(nn.Module):
         ortho_loss = self.locs.orthogonal_loss()
         phys_loss = self.locs.physical_intensity_loss()
         return ortho_loss, phys_loss
-    # def get_ortho_loss(self):
-    #     return self.locs.orthogonal_loss()
+    def get_ortho_loss(self):
+        return self.locs.orthogonal_loss()
 
 
 
