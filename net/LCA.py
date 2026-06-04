@@ -19,34 +19,6 @@ class FrequencyInteraction(nn.Module):
             nn.Sigmoid() # 生成 0-1 的门控权重
         )
 
-    # def forward(self, x, y):
-    #     # x: Guide (Intensity) - 它是“老师”
-    #     # y: Target (Color/HVI) - 它是“学生”，含有噪声
-    #     B, C, H, W = x.shape
-
-    #     # 1. FFT 变换 (Real FFT, 只需要一半的频率空间，节省一半计算量)
-    #     # norm='ortho' 可以保证能量守恒，训练更稳定
-    #     x_fft = torch.fft.rfft2(x, norm='ortho')
-    #     y_fft = torch.fft.rfft2(y, norm='ortho')
-
-    #     # 2. 拼接实部和虚部，作为特征通道
-    #     # x_fft shape: [B, C, H, W/2+1]
-    #     x_cat = torch.cat([x_fft.real, x_fft.imag], dim=1) # [B, 2C, H, W/2+1]
-        
-    #     # 3. 核心交互：利用亮度流(X)的频谱预测权重
-    #     # 解释：如果亮度流在某个频率没能量，说明那是噪声，抑制它。
-    #     freq_weight = self.freq_conv(x_cat) # [B, C, H, W/2+1]
-        
-    #     # 4. 作用于色彩流(Y)
-    #     # 这里让 Y 的实部和虚部都受到同样的幅度抑制
-    #     y_real = y_fft.real * freq_weight
-    #     y_imag = y_fft.imag * freq_weight
-        
-    #     # 5. iFFT 逆变换回去
-    #     y_fused = torch.complex(y_real, y_imag)
-    #     y_out = torch.fft.irfft2(y_fused, s=(H, W), norm='ortho')
-        
-    #     return y_out
     def forward(self, x, y):
         B, C, H, W = x.shape
         

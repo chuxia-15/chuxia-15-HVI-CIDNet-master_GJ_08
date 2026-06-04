@@ -152,7 +152,7 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser()
     parser.add_argument('--dataset', type=str, default='lol_v1', help='lol_v1, lolv2_real, etc.')
     parser.add_argument('--weights_dir', type=str, default='./weights/train', help='Folder containing epoch_*.pth') #训练权重路径  #########
-    parser.add_argument('--val_out_dir', type=str, default='./results/temp_batch_test/', help='Temp folder for generated images')
+    parser.add_argument('--val_out_dir', type=str, default='./results/temp_batch_test/lolv1-18', help='Temp folder for generated images')
     args = parser.parse_args()
 
     # 1. 准备数据加载器
