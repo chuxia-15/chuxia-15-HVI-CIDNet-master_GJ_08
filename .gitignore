@@ -164,3 +164,13 @@ output
 weights
 flagged
 output_hf
+# Dataset and large data files
+datasets/
+PJ/
+img_test/
+Teacher/
+
+# Archives and model weights
+*.7z
+*.zip
+*.pth
